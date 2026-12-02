@@ -1,163 +1,127 @@
-# 🕹️ Pygame - Esquiva y Sobrevive (2D)
+# Meteoritos – Juego de naves con Pygame
 
-Videojuego 2D de supervivencia programado en **Python** con **Pygame**. Dos jugadores comparten pantalla y tienen que evitar los bloques que van cayendo desde arriba. El proyecto reúne 9 retos: límites de pantalla, obstáculos aleatorios, colisiones, pausa, reinicio, cronómetro, dificultad creciente, ajuste de velocidad y récord de puntuación.
+Juego de naves para **1 o 2 jugadores** hecho con Python y Pygame. Esquiva y destruye meteoritos que giran y se parten, derriba naves enemigas que disparan y sobrevive **1 min 30 s** para superar cada uno de los **4 niveles**.
 
-https://github.com/carlosnunezluque/pygame-carlosnl/blob/main/gameplay-pygame-carlos-nunez-luque.mp4
+## Gameplay
 
-## ▶️ Cómo jugar
+![Gameplay del juego](docs/gameplay.gif)
 
-Ejecuta el archivo principal desde la terminal:
+> Vista previa en GIF (sin sonido). **[Ver el gameplay completo en vídeo, con sonido (`docs/gameplay.mp4`)](docs/gameplay.mp4)**
 
-```
+## Cómo jugar
+
+```bash
+pip install -r requirements.txt
 python game.py
 ```
 
-## 🎛️ Controles
-
-| Acción | Jugador 1 (Azul) | Jugador 2 (Verde) |
+| Acción | Jugador 1 (azul) | Jugador 2 (verde) |
 |---|---|---|
-| Subir | Flecha arriba | `W` |
-| Bajar | Flecha abajo | `S` |
-| Ir a la izquierda | Flecha izquierda | `A` |
-| Ir a la derecha | Flecha derecha | `D` |
+| Mover | Flechas | W A S D |
+| Disparar | Ctrl derecho o Shift derecho | Espacio |
 
-| Acción global | Tecla |
+| Tecla | Efecto |
 |---|---|
-| Pausar / Reanudar | `ESC` |
-| Reiniciar tras Game Over | `R` |
-| Aumentar velocidad del Jugador 1 | `M` |
-| Reducir velocidad del Jugador 1 | `N` |
+| `ESC` | Pausa / continuar (en pausa, `Q` vuelve al menú) |
+| `M` / `N` | Subir / bajar la velocidad del Jugador 1 (también en pausa) |
+| `R` | Reiniciar el nivel tras un Game Over (o repetirlo al completarlo) |
+| Menú: flechas o `1`-`4` | Elegir nivel · `ENTER` jugar · `TAB` 1 o 2 jugadores · `B` borrar progreso |
 
-## 📖 Cómo funciona el código
+Cada jugador tiene 3 vidas. La partida termina cuando **los dos** se quedan sin vidas.
 
-### 1. Librerías importadas
-
-- `import pygame`: Aporta todo lo necesario para abrir ventanas, dibujar, leer el teclado, reproducir sonidos, etc.
-- `import random`: Sirve para generar valores al azar.
-
-### 2. Arranque de Pygame
-
-- `pygame.init()`: Pone en marcha los módulos internos de Pygame. Hay que llamarlo antes de usar cualquier otra función de la librería; sin esta línea no funcionaría nada.
-
-### 3. Ventana del juego
-
-- `SCREEN_WIDTH = 800` y `SCREEN_HEIGHT = 600`: Guardan el ancho y el alto de la ventana en píxeles. Van en mayúsculas porque son constantes.
-- `pygame.display.set_mode((800, 600))`: Crea la ventana con ese tamaño. La variable `screen` es la superficie donde se pinta todo.
-- `pygame.display.set_caption(...)`: Establece el título que se ve en la barra superior de la ventana.
-
-### 4. Paleta de colores
-
-| Variable | Color | RGB | Uso |
-|---|---|---|---|
-| `WHITE` | Blanco | (255, 255, 255) | Fondo de la pantalla |
-| `BLACK` | Negro | (0, 0, 0) | Textos de puntuación y tiempo |
-| `RED` | Rojo | (255, 0, 0) | Obstáculos y textos de Game Over/Pausa |
-| `BLUE` | Azul | (0, 0, 255) | Jugador 1 y el texto de su velocidad |
-| `GREEN` | Verde | (0, 255, 0) | Jugador 2 |
-
-### 5. Fuente y reloj
-
-- `pygame.font.SysFont(None, 36)`: Crea la fuente con la que se escribe en pantalla. `None` indica que se usa la fuente predeterminada del sistema y 36 es el tamaño.
-- `pygame.time.Clock()`: Crea un reloj para regular la velocidad del juego (FPS). Sin él, el juego correría a ritmos distintos según el equipo.
-
-### 6. Clase Player (Jugador)
-
-- `class Player(pygame.sprite.Sprite)`: Define el jugador heredando de Sprite, lo que da acceso a utilidades de Pygame como `.draw()`, `.update()` y la detección de colisiones.
-- `def __init__(self, x, y, color)`: Es el constructor; se ejecuta solo al crear un jugador y recibe su posición inicial (x, y) y su color.
-- `super().__init__()`: Llama al constructor de la clase padre (Sprite) para que quede bien inicializada.
-- `self.image = pygame.Surface((40, 40))`: Genera un cuadrado de 40×40 píxeles que hace de "imagen" del jugador.
-- `self.image.fill(color)`: Pinta ese cuadrado con el color recibido.
-- `self.rect = self.image.get_rect()`: Obtiene el rectángulo que envuelve la imagen. Pygame lo usa para colocar al jugador y para detectar colisiones.
-- `self.rect.x = x` y `self.rect.y = y`: Sitúan el rectángulo en su posición de partida.
-- `self.speed = 5`: Velocidad de desplazamiento del jugador.
-
-#### Método `update` del jugador
-
-- `keys`: Contiene el estado de todas las teclas. Si una está pulsada, su valor es `True`.
-- `Movimiento`: Con la tecla izquierda se resta `speed` a X, con la derecha se suma. Arriba resta a Y y abajo suma. (En Pygame el eje Y crece hacia abajo: Y=0 es el borde superior e Y=600 el inferior.)
-- `Límites (RETO 1)`: Tras moverse, se comprueba que el jugador no se haya salido de la ventana. Por ejemplo, si `left < 0`, se recoloca en el borde izquierdo. Lo mismo ocurre con los otros tres lados.
-
-### 7. Clase Obstacle (Obstáculo)
-
-- `size = random.randint(20, 70)` (RETO 2): Elige un tamaño al azar entre 20 y 70 píxeles, así que cada obstáculo es distinto.
-- `self.image = pygame.Surface((size, size))`: Crea el cuadrado rojo con ese tamaño.
-- `self.rect.x = random.randint(0, SCREEN_WIDTH - size)`: Posición horizontal aleatoria. Se resta `size` al ancho para que el obstáculo no quede cortado por el borde derecho.
-- `self.rect.y = -size`: Arranca justo por encima de la pantalla (valor negativo) para que parezca que entra cayendo.
-- `self.speed_y = random.randint(3, 7)`: Velocidad de caída al azar, entre 3 y 7 píxeles por fotograma.
-
-#### Método `update` del obstáculo
-
-- `self.rect.y += self.speed_y`: Baja el obstáculo sumando su velocidad a la coordenada Y.
-- `self.kill()`: Cuando el obstáculo sale por completo por la parte inferior, se borra del juego. Así no se acumulan objetos invisibles gastando memoria.
-
-### 8. Variables del juego
-
-- `player1` y `player2`: Los dos jugadores. El Jugador 1 es azul y sale en (300, 500); el Jugador 2 es verde y sale en (500, 500).
-- `all_sprites`: Grupo de sprites que permite dibujar y actualizar muchos objetos con una sola instrucción. Aquí se añaden los dos jugadores.
-- `obstacles`: Otro grupo, dedicado solo a los obstáculos, que se usa para detectar colisiones.
-- `SPAWN_OBSTACLE = pygame.USEREVENT + 1`: Evento propio. Además de los eventos habituales de Pygame (tecla pulsada, ratón movido...), aquí creamos uno que se lanza cada cierto tiempo para generar obstáculos.
-- `obstacle_spawn_time = 1000`: Un obstáculo nuevo cada 1000 ms (1 segundo).
-- `pygame.time.set_timer(SPAWN_OBSTACLE, 1000)`: Indica a Pygame que dispare el evento `SPAWN_OBSTACLE` cada 1000 ms.
-- `score = 0`: Puntuación de la partida (cuenta los obstáculos que han aparecido).
-- `high_score = 0` (RETO 9): Récord de puntuación, que se conserva aunque se reinicie la partida.
-- `start_ticks`: Guarda el instante en que comenzó la partida para calcular cuánto tiempo se sobrevive.
-- `game_over = False`: Señala si la partida ha terminado (un jugador ha sido golpeado).
-- `paused = False` (RETO 4): Señala si el juego está en pausa.
-
-### 9. Bucle principal
-
-#### 9.1 — Gestión de eventos
-
-- `while running`: El bucle se repite mientras `running` valga `True`.
-- `pygame.event.get()`: Devuelve todos los eventos ocurridos desde el fotograma anterior.
-- `pygame.QUIT`: Si se cierra la ventana (clic en la X), `running` pasa a `False` y se sale del bucle.
-
-#### 9.2 — Pausa con ESC (RETO 4)
-
-- `pygame.KEYDOWN`: Se dispara una sola vez al pulsar una tecla, no mientras se mantiene.
-- Al pulsar `ESC` se invierte el valor de `paused`: si estaba pausado se reanuda, y si no, se pausa.
-
-#### 9.3 — Reinicio con R (RETO 5)
-
-- Solo funciona cuando el juego ha terminado (`game_over == True`) y se pulsa `R`.
-- Lo deja todo como al principio: puntuación a 0, se quita el Game Over, se reinicia el cronómetro, se vacía el grupo de obstáculos, los jugadores vuelven a su posición inicial, la velocidad del Jugador 1 regresa a 5 y el intervalo de aparición vuelve a 1 segundo.
-
-#### 9.4 — Velocidad con M/N (RETO 8)
-
-- `M` aumenta en 1 la velocidad del Jugador 1 (máximo 12).
-- `N` la reduce en 1 (mínimo 2).
-- Solo se puede cambiar mientras la partida no haya terminado.
-
-#### 9.5 — Aparición de obstáculos y dificultad (RETO 7)
-
-- Cada vez que salta el evento `SPAWN_OBSTACLE` se crea un obstáculo nuevo y el `score` sube 1.
-- Dificultad progresiva (RETO 7): cada 10 puntos (`score % 10 == 0`) el intervalo entre obstáculos se acorta 50 ms, con un mínimo de 150 ms para que el juego no se vuelva imposible.
-
-#### 9.6 — Lógica de juego (movimiento, colisiones y cronómetro)
-
-- `pygame.key.get_pressed()`: Devuelve el estado de todas las teclas. A diferencia de `KEYDOWN`, detecta si la tecla sigue pulsada, lo que da un movimiento continuo y fluido.
-- `player1.update(...)`: Mueve al Jugador 1 con las flechas.
-- `player2.update(...)`: Mueve al Jugador 2 con las teclas WASD.
-- `obstacles.update()`: Hace caer todos los obstáculos.
-- Colisiones (RETO 3): Se recorren los obstáculos y se comprueba con `colliderect()` si el rectángulo de algún jugador se solapa con el de un obstáculo. Si es así, la partida termina.
-- Récord (RETO 9): Al acabar, si el `score` supera el récord, este se actualiza.
-- Cronómetro (RETO 6): Los segundos sobrevividos se calculan restando el tick de inicio al tick actual y dividiendo entre 1000 (de milisegundos a segundos). `//` es la división entera, sin decimales.
-
-#### 9.7 — Dibujado en pantalla
-
-- `screen.fill(WHITE)`: Limpia la pantalla pintándola de blanco en cada fotograma, para que los dibujos anteriores no se acumulen.
-- `all_sprites.draw(screen)`: Dibuja todos los sprites (jugadores y obstáculos).
-- En pausa: Se dibujan los sprites congelados y aparece el texto "PAUSE".
-- `font.render(...)`: Convierte un texto en una imagen dibujable. `True` activa el antialiasing (bordes suavizados) y el tercer parámetro es el color.
-- `screen.blit(imagen, (x, y))`: "Pega" una imagen en la pantalla en las coordenadas indicadas. Así se muestran los textos.
-- En Game Over: Aparece centrado y en rojo el mensaje "GAME OVER - Press 'R' to Restart".
-- `pygame.display.flip()`: Actualiza la pantalla. Lo dibujado con `blit` o `draw` no se ve hasta llamar a `flip()`. Pygame usa doble búfer: se dibuja en uno invisible y luego se muestra de golpe.
-- `clock.tick(60)`: Limita el juego a 60 FPS, de modo que vaya igual de rápido en cualquier ordenador.
-
-#### 9.8 — Cierre del juego
+## Estructura del proyecto
 
 ```
-pygame.quit()
+game.py                  Bucle principal, estados (menú, pausa...), colisiones, HUD y progreso
+sprites.py               Clases: Player, Bullet, Meteor, EnemyShip, Explosion, FondoMovil
+settings.py              Constantes, teclas, puntuaciones y configuración de los 4 niveles
+tools/generar_assets.py  Genera por código los fondos, estrellas y sonidos
+assets/images, sounds    Fondos (uno por nivel), capas de estrellas y sonidos .wav
+docs/gameplay.mp4/.gif   Grabación del juego (vídeo completo y vista previa en GIF)
+progress.json            Se crea solo: niveles completados y récord (no se sube a git)
 ```
 
-- Al salir del bucle `while`, esta línea cierra Pygame de forma limpia y libera los recursos.
+---
+
+## Explicación de cada punto del ejercicio
+
+### 1. Background de juego
+Cada nivel tiene su propio fondo de nebulosa (`assets/images/fondo_1.png` … `fondo_4.png`, de colores distintos: violeta, turquesa, magenta y naranja). Se cargan en `Game.cargar_imagen` y se eligen en `Game.crear_fondo` según el nivel. Las imágenes las crea `tools/generar_assets.py` sumando ondas senoidales, de modo que el fondo se **repite sin costuras en vertical**; eso es lo que hace posible el punto 7.
+
+### 2. El jugador dispara y destruye meteoritos (puntos extra)
+- `Player.disparar` crea una `Bullet` hacia arriba cuando se pulsa la tecla de disparo, con un enfriamiento de 0,28 s (`PLAYER_COOLDOWN`) para no disparar 60 balas por segundo.
+- En `Game.colisiones`, `pygame.sprite.groupcollide(meteoritos, balas_jugador, False, True, collide_mask)` detecta qué balas aciertan; la bala desaparece y el meteorito se destruye en `Game.destruir_meteorito`.
+- **Puntos extra** (`settings.py`): meteorito grande **+10**, mediano **+20**, pequeño **+30** (más pequeño = más difícil de acertar), nave enemiga **+50**. Esquivar un meteorito original da +1.
+
+### 3. Sonidos: disparo, explosión y daño
+La clase `Sonidos` (en `game.py`) carga los `.wav` de `assets/sounds/` y los reproduce con `play(nombre)`:
+- `disparo.wav` al disparar un jugador (`disparo_enemigo.wav`, más grave, al disparar un enemigo).
+- `explosion.wav` al destruir un meteorito, una nave enemiga o al morir un jugador.
+- `dano.wav` cuando un jugador pierde una vida (`Game.dano_jugador`).
+- `victoria.wav` al completar un nivel.
+
+Los sonidos se sintetizan por código en `tools/generar_assets.py` (barridos de frecuencia y ruido filtrado). Si el ordenador no tiene salida de audio, el juego arranca igualmente sin sonido.
+
+### 4. Meteoritos que giran y colisiones precisas
+- `Meteor` guarda la imagen **original** (una roca irregular dibujada en `crear_roca`, con fondo transparente) y un ángulo que aumenta cada frame con una velocidad de giro aleatoria. En `_actualizar_imagen` rota la original con `pygame.transform.rotate` (rotar siempre la original evita que la imagen se deforme).
+- **Colisión precisa:** en el mismo método se recalcula `pygame.mask.from_surface(self.image)`. Una *máscara* marca qué píxeles son sólidos, y `pygame.sprite.collide_mask` solo detecta choque cuando se tocan **píxeles reales**, no los rectángulos. Así una bala o una nave que pasa por una esquina vacía de la roca no cuenta como impacto. Jugadores, balas y naves enemigas también tienen máscara.
+- Los meteoritos tienen tamaños aleatorios dentro de cada categoría (`TAMANOS_METEORITO`), y caen con velocidad y deriva lateral aleatorias.
+
+### 5. Meteoritos que se parten
+`Meteor.partir` devuelve **dos fragmentos de un tamaño menor** (grande → 2 medianos → 2 pequeños → nada). Cada fragmento sale con la velocidad del original rotada entre 25° y 45° hacia cada lado, así que se abren en abanico. `Game.destruir_meteorito` los añade al grupo de meteoritos y cada uno puede volver a ser destruido. Los fragmentos no puntúan al esquivarlos (para no inflar la puntuación).
+
+### 6. Naves enemigas que disparan
+`EnemyShip` aparece por arriba, baja hasta una altura aleatoria y patrulla de lado a lado disparando cada cierto tiempo (`enemigo_cadencia`). Tiene 3 de vida (parpadea en blanco al recibir un impacto) y se marcha por arriba si pasa 14 s en pantalla. Sus disparos son orbes rojos (`Bullet` con `enemiga=True`); si te alcanzan pierdes una vida. En los niveles 1 y 2 disparan **hacia abajo**; en los niveles 3 y 4 **apuntan al jugador más cercano**. Nunca hay más de 2 a la vez (`ENEMIGO_MAX`).
+
+### 7. Fondo en movimiento
+`FondoMovil` (en `sprites.py`) dibuja **tres capas** que bajan a distinta velocidad, lo que da sensación de profundidad (efecto *parallax*): la nebulosa (35 px/s), estrellas lejanas (80 px/s) y estrellas cercanas (170 px/s). Cada capa mide lo mismo que la pantalla y se dibuja dos veces, una encima de la otra, avanzando un `offset` que vuelve a 0 al llegar al alto de la imagen (operador `%`), así el movimiento es infinito. El fondo se detiene durante la pausa.
+
+---
+
+## Opcionales
+
+### Crear 4 niveles
+Los 4 niveles se definen en el diccionario `LEVELS` de `settings.py`. Cada uno cambia el fondo y la dificultad:
+
+| Nivel | Nombre | Meteoritos (intervalo inicial → mínimo) | Velocidad de caída (px/s) | Nave enemiga cada | Cadencia enemiga | Disparo |
+|---|---|---|---|---|---|---|
+| 1 | Cinturón tranquilo | 1,20 s → 0,60 s | 130–260 | 20 s | 2,2 s | recto |
+| 2 | Lluvia de rocas | 1,00 s → 0,50 s | 160–320 | 14 s | 1,8 s | recto |
+| 3 | Zona enemiga | 0,85 s → 0,40 s | 190–370 | 10 s | 1,5 s | apunta al jugador |
+| 4 | Tormenta final | 0,70 s → 0,30 s | 230–430 | 7 s | 1,2 s | apunta al jugador |
+
+Dentro de un nivel la dificultad sigue subiendo: cada 10 meteoritos generados el intervalo baja 50 ms hasta el mínimo (`Game.generar_meteorito`).
+
+### Terminar un nivel si me mantengo 1 min 30 s
+`Game.tiempo_nivel` suma los segundos reales de juego (`dt`) y **no avanza en pausa**. Al llegar a `LEVEL_DURATION = 90` se ejecuta `Game.completar_nivel`: se muestra la pantalla de nivel completado y suena `victoria.wav`. Una barra azul en la parte superior de la pantalla muestra el progreso.
+
+### Menú inicial para seleccionar nivel
+Al abrir el juego aparece el menú (`Game.dibujar_menu`) con los 4 niveles, su estado (`JUGAR`, `COMPLETADO` o `BLOQUEADO`) y el récord. Se navega con las flechas o con las teclas `1`–`4`, y `ENTER` empieza el nivel. Desde ahí también se elige entre 1 o 2 jugadores con `TAB`.
+
+### Solo puedes ir al nivel siguiente si has terminado el anterior
+`Game.esta_desbloqueado(n)` devuelve `True` solo para el nivel 1 o si el nivel `n-1` está en la lista de completados. Si intentas entrar en un nivel bloqueado, el menú muestra un aviso. Los niveles completados se guardan en `progress.json` (junto con el récord), así que el progreso se conserva entre ejecuciones. Con `B` en el menú se borra para empezar de cero.
+
+---
+
+## Retos del código original que se conservan
+
+El juego parte del ejercicio base y mantiene todos sus retos: límites de pantalla (`Player.update`), tamaño aleatorio de los obstáculos, colisión con J1 o J2, pausa con `ESC`, reinicio con `R`, temporizador de supervivencia, dificultad progresiva, velocidad de J1 con `M`/`N` y récord (`high_score`). Los movimientos y temporizadores ahora usan `dt` (segundos entre frames) en lugar de contar frames, de modo que el juego va igual de rápido en cualquier ordenador y la pausa congela de verdad los contadores.
+
+## Regenerar los assets (opcional)
+
+Los assets ya están incluidos. Si los borras, `game.py` los regenera solo (necesita `pip install numpy pillow`), o puedes hacerlo a mano:
+
+```bash
+python tools/generar_assets.py
+```
+
+## Subir el proyecto a GitHub
+
+```bash
+git init
+git add .
+git commit -m "Juego de meteoritos con Pygame"
+git branch -M main
+git remote add origin https://github.com/TU_USUARIO/TU_REPOSITORIO.git
+git push -u origin main
+```
